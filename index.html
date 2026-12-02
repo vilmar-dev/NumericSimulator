@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Basic settings ng webpage -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Title na makikita sa browser tab -->
+    <title>SIRS-DDE Numerical Simulator</title>
+
+    <!-- Connects the CSS file para sa design ng webpage -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Main header ng website, kasama yung title at description -->
+    <header>
+        <h1>MCS</h1>
+        <h1>Distor,Gema</h1>
+        <h1>9-mendeleev</h1> <br>
+        <h1>SIRS-DDE numerical simulator</h1>
+        <p>Forward Euler DDE vs RK4 DDE: accuracy, Hopf stability and browser runtime. Theoretical simulation only, not a clinical forecast.</p>
+    </header>
+
+    <!-- Main container ng buong simulator -->
+    <main>
+
+        <!-- Section para sa model parameters at simulation settings -->
+        <section class="panel">
+            <h2>Model and settings</h2>
+
+            <!-- Input fields para sa SIRS model parameters at initial values -->
+            <div class="fields">
+                <label>β (per day)<input id="beta" type="number" step="any" value="0.50"></label>
+                <label>γ (per day)<input id="gamma" type="number" step="any" value="0.143"></label>
+                <label>ω (per day)<input id="omega" type="number" step="any" value="0.020"></label>
+
+                <!-- Initial values ng Susceptible, Infected, at Recovered -->
+                <label>S history<input id="S0" type="number" step="any" value="0.99"></label>
+                <label>I history<input id="I0" type="number" step="any" value="0.01"></label>
+                <label>R history<input id="R0" type="number" step="any" value="0.00"></label>
+
+                <!-- Settings para sa simulation time, delay, at step size -->
+                <label>T max (days)<input id="tmax" type="number" step="any" value="200"></label>
+                <label>Delay τ (days)<input id="tau" type="number" step="any" value="8"></label>
+                <label>Step size h (days)<input id="h" type="number" step="any" value="0.1"></label>
+
+                <!-- Dropdown para pumili kung anong solver ang gagamitin -->
+                <label>
+                    Solver
+                    <select id="solver">
+                        <option value="rk4">RK4 DDE</option>
+                        <option value="euler">Forward Euler DDE</option>
+                    </select>
+                </label>
+
+                <!-- Optional input para sa critical delay at reference step size -->
+                <label>τc override (days, optional)<input id="tcover" type="number" step="any" placeholder="blank = derived"></label>
+                <label>Reference h (days)<input id="href" type="number" step="any" value="0.0001"></label>
+            </div>
+
+            <!-- Dito lalabas yung analytical results ng model -->
+            <p id="analytic" class="analytic"></p>
+        </section>
+
+        <!-- Navigation tabs para makalipat sa different simulator features -->
+        <nav class="tabs" role="tablist">
+            <button class="active" data-tab="sim">Simulator</button>
+            <button data-tab="conv">Convergence</button>
+            <button data-tab="sweep">Delay sweep</button>
+            <button data-tab="bench">Runtime and acceptance</button>
+        </nav>
+
+        <!-- Simulator tab kung saan pinapatakbo at ipinapakita yung simulation results -->
+        <section id="tab-sim" class="tab panel active">
+            <div class="bar">
+                <!-- Button para simulan yung simulation -->
+                <button id="run-sim" class="primary">Run simulation</button>
+
+                <!-- Dito lalabas yung simulation status at statistics -->
+                <span id="sim-stats" class="status"></span>
+            </div>
+
+            <!-- Canvas na ginagamit para i-display yung simulation graph -->
+            <canvas id="plot" height="340"></canvas>
+        </section>
+
+        <!-- Convergence tab para i-check yung accuracy ng numerical methods -->
+        <section id="tab-conv" class="tab panel">
+            <div class="bar">
+                <!-- Button para simulan yung convergence study -->
+                <button id="run-conv" class="primary">Run convergence study</button>
+
+                <!-- Button para ma-download yung convergence results as CSV -->
+                <button class="export" data-table="conv">Export CSV</button>
+
+                <!-- Dito lalabas yung status ng convergence process -->
+                <span id="conv-status" class="status"></span>
+            </div>
+
+            <!-- Explanation ng step sizes, error measurement, at convergence order -->
+            <p class="note">
+                Step sizes h ∈ {0.5, 0.25, 0.125, 0.0625, 0.03125} at the τ above (plan: τ = 8). Error is measured on I(t) against the RK4 DDE reference. Order p = log(E<sub>h</sub>/E<sub>h/2</sub>)/log 2 uses RMSE.
+            </p>
+
+            <!-- Dito ipapakita yung convergence results table -->
+            <div class="scroll" id="conv-table"></div>
+        </section>
+
+        <!-- Delay sweep tab para makita kung paano naaapektuhan ng delay ang stability ng system -->
+        <section id="tab-sweep" class="tab panel">
+            <div class="bar">
+                <!-- Button para simulan yung delay sweep -->
+                <button id="run-sweep" class="primary">Run delay sweep</button>
+
+                <!-- Button para ma-download yung delay sweep results as CSV -->
+                <button class="export" data-table="sweep">Export CSV</button>
+
+                <!-- Dito lalabas yung status ng delay sweep -->
+                <span id="sweep-status" class="status"></span>
+            </div>
+
+            <!-- Explanation ng delay values, step sizes, at oscillation amplitude na ginagamit sa test -->
+            <p class="note">
+                τ ∈ {2, 4, 5, 6, τ<sub>c</sub>, 7, 8, 10, 12, 15} with coarse h = 0.5, moderate h = 0.1, fine h = 0.02. Amplitude A = max I − min I over the last 40% of the horizon (t ∈ [120, 200] for T = 200). Observed critical delay is the smallest grid τ classified as sustained oscillation.
+            </p>
+
+            <!-- Dito ipapakita yung delay sweep results table -->
+            <div class="scroll" id="sweep-table"></div>
+        </section>
+
+        <!-- Benchmark tab para i-test yung runtime at accuracy ng numerical solvers -->
+        <section id="tab-bench" class="tab panel">
+            <div class="bar">
+                <!-- Button para simulan yung benchmark test -->
+                <button id="run-bench" class="primary">Run benchmark</button>
+
+                <!-- Button para ma-download yung benchmark results as CSV -->
+                <button class="export" data-table="bench">Export CSV</button>
+
+                <!-- Dito lalabas yung status ng benchmark -->
+                <span id="bench-status" class="status"></span>
+            </div>
+
+            <!-- Explanation ng benchmark settings, test runs, at requirements para maging acceptable ang results -->
+            <p class="note">
+                h ∈ {0.5, 0.25, 0.1, 0.05, 0.01, 0.005} at the τ above, 3 warm-up runs and 10 timed trials per configuration. Acceptable = RMSE &lt; 1e-4, same stability class as the reference and not unstable, mean runtime &lt; 50 ms. Bifurcation agreement (|Δτ| ≤ 0.70 day) is judged in the Delay sweep tab. Keep this tab in the foreground while timing.
+            </p>
+
+            <!-- Dito ipapakita yung benchmark results table -->
+            <div class="scroll" id="bench-table"></div>
+
+            <!-- Dito lalabas yung information tungkol sa browser at system environment -->
+            <p id="env" class="note"></p>
+        </section>
+    </main>
+
+    <!-- Connects the JavaScript file na nagpapatakbo sa functions ng simulator -->
+    <script src="app.js"></script>
+
+</body>
+</html>
